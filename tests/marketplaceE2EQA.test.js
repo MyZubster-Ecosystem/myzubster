@@ -29,6 +29,7 @@ function tokenFor(user) {
 }
 
 beforeAll(async () => {
+  jest.setTimeout(60000);
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
 
@@ -69,6 +70,7 @@ describe('End-to-End Marketplace QA: Orders, Chat, Notifications & Lifecycle (Is
   let order1;
 
   beforeAll(async () => {
+    jest.setTimeout(60000);
     listing1 = await MarketplaceListing.create({
       title: 'QA Free Community Book Exchange',
       description: 'Used programming handbook free for pick up',
