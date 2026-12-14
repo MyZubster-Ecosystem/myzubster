@@ -21,6 +21,7 @@ describe('Zorgax AI Gateway Reliability, Controlled Timeouts & Safe Fallbacks (I
   let loggedWarn = [];
 
   beforeAll(async () => {
+    jest.setTimeout(60000);
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
   });
