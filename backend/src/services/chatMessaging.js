@@ -423,6 +423,38 @@ async function markMessagesRead({
   };
 }
 
+async function listChannels({ actorUserId, actorRole = "user" }) {
+  if (!databaseAvailable())
+    return {
+      valid: false,
+      status: 503,
+      error: "Messaging storage unavailable",
+    };
+  const channels = await ChatChannel.find({
+    $or: [
+      { type: "direct", participantUserIds: String(actorUserId) },
+      { type: "community" },
+    ],
+  }).lean();
+  const accessibleChannels = [];
+  for (const channel of channels) {
+    if (await canAccessChannel({ channel, userId: actorUserId, role: actorRole })) {
+      const lastMessage = await ChatMessage.findOne({ channelId: channel.channelId })
+        .sort({ createdAt: -1 })
+        .lean();
+      accessibleChannels.push({
+        ...channel,
+        lastMessage: lastMessage ? { body: lastMessage.body, createdAt: lastMessage.createdAt } : null,
+      });
+    }
+  }
+  return {
+    valid: true,
+    status: 200,
+    channels: accessibleChannels,
+  };
+}
+
 module.exports = {
   MESSAGE_BURST_LIMIT,
   MESSAGE_BURST_WINDOW_MS,
@@ -438,4 +470,5 @@ module.exports = {
   getUnreadCount,
   getTotalUnreadCount,
   markMessagesRead,
+  listChannels,
 };

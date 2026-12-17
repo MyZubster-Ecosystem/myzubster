@@ -7,10 +7,19 @@ const {
   listMessages,
   getUnreadCount,
   getTotalUnreadCount,
-  markMessagesRead
+  markMessagesRead,
+  listChannels
 } = require('../services/chatMessaging');
 
 const router = express.Router();
+
+router.get('/channels', authenticate, async (req, res) => {
+  const result = await listChannels({
+    actorUserId: req.userId,
+    actorRole: req.userRole
+  });
+  return res.status(result.status).json(result);
+});
 
 router.post('/channels/direct', authenticate, async (req, res) => {
   const result = await createDirectChannel({ actorUserId: req.userId, otherUserId: req.body?.userId });

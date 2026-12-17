@@ -130,4 +130,12 @@ describe('Chat API Authorization & Unread Count', () => {
       expect(response.status).toBe(401);
     });
   });
+
+  describe('Channel List Endpoint', () => {
+    test('rejects unauthenticated requests to list channels', async () => {
+      const response = await request(app)
+        .get('/api/chat/channels');
+      expect(response.status).toBe(401);
+    });
+  });
 });
