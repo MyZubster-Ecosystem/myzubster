@@ -4,7 +4,10 @@ const {
   createDirectChannel,
   ensureCommunityChannel,
   persistMessage,
-  listMessages
+  listMessages,
+  getUnreadCount,
+  getTotalUnreadCount,
+  markMessagesRead
 } = require('../services/chatMessaging');
 
 const router = express.Router();
@@ -37,6 +40,32 @@ router.get('/channels/:channelId/messages', authenticate, async (req, res) => {
     channelId: req.params.channelId,
     after: req.query.after || null,
     limit: req.query.limit
+  });
+  return res.status(result.status).json(result);
+});
+
+router.get('/channels/:channelId/messages/unread-count', authenticate, async (req, res) => {
+  const result = await getUnreadCount({
+    actorUserId: req.userId,
+    actorRole: req.userRole,
+    channelId: req.params.channelId
+  });
+  return res.status(result.status).json(result);
+});
+
+router.get('/messages/unread-count', authenticate, async (req, res) => {
+  const result = await getTotalUnreadCount({
+    actorUserId: req.userId,
+    actorRole: req.userRole
+  });
+  return res.status(result.status).json(result);
+});
+
+router.post('/channels/:channelId/messages/read', authenticate, async (req, res) => {
+  const result = await markMessagesRead({
+    actorUserId: req.userId,
+    actorRole: req.userRole,
+    channelId: req.params.channelId
   });
   return res.status(result.status).json(result);
 });

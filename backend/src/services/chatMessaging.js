@@ -313,7 +313,7 @@ async function listMessages({
   if (
     !(await canAccessChannel({ channel, userId: actorUserId, role: actorRole }))
   )
-    return { valid: false, status: 403, error: "Channel access denied" };
+    return { valid: false, status: 403, "Channel access denied" };
   const query = { channelId: channel.channelId };
   if (after) query.createdAt = { $gt: new Date(after) };
   const messages = await ChatMessage.find(query)
@@ -330,6 +330,99 @@ async function listMessages({
   };
 }
 
+async function getUnreadCount({ actorUserId, actorRole = "user", channelId }) {
+  if (!databaseAvailable())
+    return {
+      valid: false,
+      status: 503,
+      error: "Messaging storage unavailable",
+    };
+  const channel = await ChatChannel.findOne({
+    channelId: String(channelId),
+  }).lean();
+  if (!channel)
+    return { valid: false, status: 404, error: "Channel not found" };
+  if (
+    !(await canAccessChannel({ channel, userId: actorUserId, role: actorRole }))
+  )
+    return { valid: false, status: 403, error: "Channel access denied" };
+  const unreadCount = await ChatMessage.countDocuments({
+    channelId: channel.channelId,
+    readBy: { $ne: String(actorUserId) },
+    senderUserId: { $ne: String(actorUserId) },
+  });
+  return {
+    valid: true,
+    status: 200,
+    unreadCount,
+  };
+}
+
+async function getTotalUnreadCount({ actorUserId, actorRole = "user" }) {
+  if (!databaseAvailable())
+    return {
+      valid: false,
+      status: 503,
+      error: "Messaging storage unavailable",
+    };
+  const channels = await ChatChannel.find({
+    $or: [
+      { type: "direct", participantUserIds: String(actorUserId) },
+      { type: "community" },
+    ],
+  }).lean();
+  const channelIds = channels
+    .filter((ch) =>
+      canAccessChannel({ channel: ch, userId: actorUserId, role: actorRole }),
+    )
+    .map((ch) => ch.channelId);
+  const unreadCount = await ChatMessage.countDocuments({
+    channelId: { $in: channelIds },
+    readBy: { $ne: String(actorUserId) },
+    senderUserId: { $ne: String(actorUserId) },
+  });
+  return {
+    valid: true,
+    status: 200,
+    unreadCount,
+  };
+}
+
+async function markMessagesRead({
+  actorUserId,
+  actorRole = "user",
+  channelId,
+}) {
+  if (!databaseAvailable())
+    return {
+      valid: false,
+      status: 503,
+      error: "Messaging storage unavailable",
+    };
+  const channel = await ChatChannel.findOne({
+    channelId: String(channelId),
+  }).lean();
+  if (!channel)
+    return { valid: false, status: 404, error: "Channel not found" };
+  if (
+    !(await canAccessChannel({ channel, userId: actorUserId, role: actorRole }))
+  )
+    return { valid: false, status: 403, error: "Channel access denied" };
+  const result = await ChatMessage.updateMany(
+    {
+      channelId: channel.channelId,
+      senderUserId: { $ne: String(actorUserId) },
+      readBy: { $ne: String(actorUserId) },
+    },
+    { $addToSet: { readBy: String(actorUserId) } },
+  );
+  return {
+    valid: true,
+    status: 200,
+    markedRead: result.modifiedCount,
+  };
+}
+
 module.exports = {
   MESSAGE_BURST_LIMIT,
   MESSAGE_BURST_WINDOW_MS,
@@ -342,4 +435,7 @@ module.exports = {
   messagingRateDecision,
   persistMessage,
   listMessages,
+  getUnreadCount,
+  getTotalUnreadCount,
+  markMessagesRead,
 };
