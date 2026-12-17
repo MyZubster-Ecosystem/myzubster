@@ -6,6 +6,7 @@ const chatMessageSchema = new mongoose.Schema({
   channelId: { type: String, required: true, index: true },
   senderUserId: { type: String, required: true, index: true },
   body: { type: String, required: true, maxlength: 2000 },
+  readBy: [{ type: String, index: true }],
   createdAt: { type: Date, default: Date.now, index: true }
 }, { versionKey: false });
 
